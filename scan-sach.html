@@ -40,6 +40,9 @@ input[type=range]{width:100%;accent-color:var(--d)}
 #brand{position:fixed;left:0;right:0;bottom:0;text-align:right;border-top:1px solid var(--g);z-index:30;background:#fff;padding:3px 8px calc(3px + env(safe-area-inset-bottom));font-size:11px;font-style:italic;color:#587063}
 input[type=file]{display:none}
 #nav .row{margin-top:8px;flex-wrap:nowrap}#nav .grow{min-width:0}
+.mg{display:flex;gap:6px;align-items:center;border:1px solid var(--g2);border-radius:10px;padding:6px;margin-top:6px;background:#fff}
+.mg .grip{margin:0;padding:8px 10px}.mg>span{flex:1;min-width:0;overflow-wrap:anywhere;font-size:13px}.mg small{display:block;color:#587063}
+.mg button{padding:6px 9px}.mg.drag{opacity:.55;outline:3px dashed var(--d)}
 .card{scroll-margin:12px}.card.hit{outline:4px solid #e0a100}
 .mark{font-size:12px;font-weight:600;color:#8a5a00;text-align:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #grid.s{grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}
@@ -48,7 +51,7 @@ input[type=file]{display:none}
 #grid.list .card{display:flex;align-items:center;gap:8px}#grid.list .card img{width:44px;height:56px}
 #grid.list .grip,#grid.list .pick{margin:0;white-space:nowrap}#grid.list .card>.row{display:none}#grid.list .mark{flex:1}
 #fab{position:fixed;right:6px;bottom:46px;z-index:15;display:none;flex-direction:column;gap:6px}
-#fab button{width:50px;padding:5px 0;line-height:1.2;box-shadow:0 2px 8px rgba(0,0,0,.15)}#fab small{display:block;font-size:10px}
+#fab button,#fab label{width:50px;padding:5px 0;line-height:1.2;box-shadow:0 2px 8px rgba(0,0,0,.15)}#fab small{display:block;font-size:10px}
 #stage{overflow:auto;max-width:100%}#stage.zoom{max-height:60vh;touch-action:auto}#stage.zoom canvas{max-width:none}
 #dlg{position:fixed;inset:0;background:rgba(36,59,46,.45);z-index:50;display:none;place-items:center;padding:20px}
 #dlg>div{background:#fff;border-radius:14px;padding:16px;max-width:340px;width:100%}
@@ -106,9 +109,20 @@ input[type=file]{display:none}
 <p class="note">Hợp nhất với PDF scan/ảnh chụp. File nén biến mỗi trang thành ảnh nên không còn bôi đen chữ hay bấm link được. Hãy giữ bản gốc. Cần mạng.</p>
 <div id="cres"></div>
 </section>
+
+<section>
+<h2>④ Gộp nhiều file PDF</h2>
+<label class="btn p">➕ Chọn các file PDF<input id="mgin" type="file" accept="application/pdf" multiple></label>
+<div id="mglist"></div>
+<p class="note" id="mginfo">Chọn được nhiều file một lần, hoặc bấm thêm nhiều lần. Kéo nút ☰ hoặc bấm ▲ ▼ để xếp thứ tự: file trên cùng nằm đầu.</p>
+<label class="f" for="mgname">Tên file gộp</label><input id="mgname" type="text" placeholder="Ví dụ: Sách bài tập quyển 4">
+<div class="row" style="margin-top:10px"><button class="p grow" id="mgrun">📚 Gộp và xuất PDF</button><button id="mgclear">Xoá danh sách</button></div>
+<div class="row" id="mgres" style="margin-top:8px"></div>
+<p class="note">Trang được chép nguyên, không nén lại. Muốn file nhỏ hơn, cô đưa file gộp vào mục ③. Cần mạng.</p>
+</section>
 </main>
 
-<div id="fab"><button id="ftop" aria-label="Về trang đầu">⏫<small>Đầu</small></button><button id="fbot" aria-label="Đến trang cuối">⏬<small>Cuối</small></button><button id="fexp" aria-label="Đến phần xuất file">⬇️<small>Xuất</small></button></div>
+<div id="fab"><label class="btn p" id="fcam" aria-label="Chụp ảnh nhanh">📷<small>Chụp</small><input id="cam2" type="file" accept="image/*" capture="environment"></label><button id="ftop" aria-label="Về trang đầu">⏫<small>Đầu</small></button><button id="fbot" aria-label="Đến trang cuối">⏬<small>Cuối</small></button><button id="fexp" aria-label="Đến phần xuất file">⬇️<small>Xuất</small></button></div>
 <div id="ed">
 <div class="row"><b class="grow" id="edt"></b><button id="cancel">Đóng</button><button class="p" id="save">💾 Lưu lại</button></div>
 <div class="row" style="margin-top:8px"><button id="tabc" class="on">✂️ Cắt, xoay</button><button id="tabf">✨ Xem kết quả, chỉnh sáng</button></div>
@@ -126,10 +140,11 @@ input[type=file]{display:none}
 <label class="f">Độ sáng <span id="bv"></span></label><input type="range" id="bri" min="-60" max="60">
 <label class="f">Độ tương phản <span id="ctv"></span></label><input type="range" id="con" min="-50" max="80">
 <label class="f">Khử chữ mặt sau lộ qua <span id="blv"></span></label><input type="range" id="bleed" min="0" max="100">
-<div class="row"><button id="rst">Về tự động</button><button id="all">Áp dụng bộ lọc cho tất cả trang</button></div>
+<div class="row"><button id="rst">Về mặc định (ảnh gốc)</button><button id="all">Áp dụng bộ lọc cho tất cả trang</button></div>
 </div>
 <button class="p" id="next" style="width:100%;margin-top:12px">💾 Lưu và sang trang sau ▶</button>
-<div class="row" style="margin-top:12px"><button id="retake">📷 Chụp lại</button><button id="repick">🖼️ Thay ảnh khác</button></div>
+<label class="btn p" style="width:100%;margin-top:8px">📷 Lưu và chụp trang tiếp theo<input id="camnext" type="file" accept="image/*" capture="environment"></label>
+<div class="row" style="margin-top:12px"><button id="retake">🔁 Chụp lại trang này</button><button id="repick">🖼️ Thay ảnh khác</button></div>
 </div>
 <div id="dlg"><div><p id="dm"></p><div class="row"><button class="grow" id="dno">Huỷ</button><button class="p grow" id="dyes">Đồng ý</button></div></div></div>
 <div id="busy"><div id="bt"></div></div>
@@ -217,7 +232,7 @@ function cleanBackground(d,w,h,bl){
     if(L[i]>ml+14)continue; /* sáng hơn nền: chữ trắng trên nền màu, giữ nguyên */
     for(let c=0;c<3;c++){let v=d[i*4+c]*(1-k)+m[c]*k;d[i*4+c]=v+(255-v)*white}}}
 }
-const bleedOf=p=>p.bleed??(p.mode==='orig'?0:55);
+const bleedOf=p=>p.bleed??0;
 function enhance(c,p){
   const w=c.width,h=c.height,out=canvas(w,h),x=out.getContext('2d');x.drawImage(c,0,0);
   const im=x.getImageData(0,0,w,h),d=im.data,auto=p.mode!=='orig';
@@ -268,7 +283,7 @@ async function makeThumb(p){p.thumb=(await render(p,500)).toDataURL('image/jpeg'
 async function newPage(file){
   const img=await load(file);let blob=file;
   if(Math.max(img.width,img.height)>4200){const s=4200/Math.max(img.width,img.height),c=canvas(img.width*s,img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);blob=await toBlob(c,.95)}
-  const p={id:nid++,blob,rot:0,tilt:0,pts:full(),mode:'auto',bri:0,con:0,sel:true,len:Math.min(4200,Math.max(img.width,img.height))};
+  const p={id:nid++,blob,rot:0,tilt:0,pts:full(),mode:'orig',bri:0,con:0,sel:true,len:Math.min(4200,Math.max(img.width,img.height))};
   await makeThumb(p);return p;
 }
 async function addFiles(files){
@@ -277,7 +292,7 @@ async function addFiles(files){
   busy();persist();
   if(bad.length)say('Không đọc được: '+bad.join(', '));
 }
-for(const id of ['cam','gal'])$(id).onchange=async e=>{const f=[...e.target.files];e.target.value='';if(f.length)await addFiles(f)};
+for(const id of ['cam','cam2','gal'])$(id).onchange=async e=>{const f=[...e.target.files];e.target.value='';if(f.length)await addFiles(f)};
 function move(i,j){if(j<0||j>=pages.length)return;pages.splice(j,0,pages.splice(i,1)[0]);draw();persist()}
 function draw(){
   $('grid').innerHTML='';
@@ -294,7 +309,7 @@ function draw(){
 }
 function toc(){const t=$('toc'),keep=t.value;t.innerHTML='<option value="">🔖 Mục lục đã đánh dấu</option>';
   pages.forEach((p,i)=>{if(p.mark){const o=document.createElement('option');o.value=p.id;o.textContent=`${p.mark} (trang ${i+1})`;t.append(o)}});t.value=keep;if(t.selectedIndex<0)t.value='';
-  $('fab').style.display=pages.length>4?'flex':'none'}
+  $('fab').style.display=pages.length?'flex':'none'}
 function jump(i){const g=$('grid');if(g.style.display==='none')fold();const el=g.children[i];if(!el)return;el.scrollIntoView({block:'center'});el.classList.add('hit');setTimeout(()=>el.classList.remove('hit'),1500)}
 function fold(){const g=$('grid'),hide=g.style.display!=='none';g.style.display=hide?'none':'';$('fold').textContent=hide?'▼ Sổ ra':'▲ Thu lại'}
 $('fold').onclick=fold;
@@ -392,7 +407,7 @@ $('full').onclick=()=>{$('lock').checked=false;draft.pts=full();paint()};
 $('tilt').onchange=e=>{draft.tilt=+e.target.value;setTab('c')};
 let timer;for(const k of ['bri','con','bleed'])$(k).oninput=e=>{draft[k]=+e.target.value;clearTimeout(timer);timer=setTimeout(paint,80)};
 document.querySelectorAll('#modes button').forEach(b=>b.onclick=()=>{draft.mode=b.dataset.m;paint()});
-$('rst').onclick=()=>{Object.assign(draft,{mode:'auto',bri:0,con:0,bleed:55});paint()};
+$('rst').onclick=()=>{Object.assign(draft,{mode:'orig',bri:0,con:0,bleed:0});paint()};
 const close=()=>{$('ed').style.display='none';cur=null};
 $('cancel').onclick=close;
 $('save').onclick=async()=>{busy('Đang lưu…');await tick();Object.assign(cur,draft);await makeThumb(cur);busy();close();draw();persist()};
@@ -403,6 +418,11 @@ $('split').onclick=async()=>{
   const [a,b,c,d]=draft.pts,mid=(m,n)=>[(m[0]+n[0])/2,(m[1]+n[1])/2],t=mid(a,b),u=mid(d,c);
   const L={...draft,pts:[a,t,u,d]},R={...draft,id:nid++,pts:[t,b,c,u]};await makeThumb(L);await makeThumb(R);
   pages.splice(pages.indexOf(cur),1,L,R);busy();close();draw();persist();
+};
+$('camnext').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f||!cur)return;busy('Đang lưu và thêm trang mới…');await tick();
+  try{Object.assign(cur,draft);await makeThumb(cur);const p=await newPage(f),i=pages.indexOf(cur)+1;pages.splice(i,0,p);draw();persist();await openEd(p);$('ed').scrollTop=0}
+  catch(err){say('Không đọc được ảnh này')}busy();
 };
 $('retake').onclick=()=>{target=cur;$('re').click()};$('repick').onclick=()=>{target=cur;$('re2').click()};
 for(const id of ['re','re2'])$(id).onchange=async e=>{
@@ -533,6 +553,62 @@ $('pdfin').onchange=async e=>{
     if(out.size>=f.size)box.textContent=`File gốc (${mb(f.size)}) đã gọn sẵn, nén kiểu này sẽ ra ${mb(out.size)}. Cô nên giữ bản gốc.`;
     else{const d=document.createElement('div');d.className='row';offer(d,out,f.name.replace(/\.pdf$/i,'')+'-nen.pdf');box.append(`Từ ${mb(f.size)} còn ${mb(out.size)}, giảm ${Math.round(100-out.size/f.size*100)}%. Hãy mở xem lại chữ trước khi xoá bản gốc.`,d)}
   }catch(err){box.textContent='Không nén được: '+(err.name==='PasswordException'?'file có mật khẩu':err.message)}
+  busy();
+};
+
+/* ---------- gộp PDF ---------- */
+let parts=[],pid=0;
+const pdfLib=()=>script('https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js');
+function mgDraw(){
+  const box=$('mglist');box.innerHTML='';$('mgres').innerHTML='';
+  parts.forEach((f,i)=>{
+    const el=document.createElement('div');el.className='mg';el.dataset.id=f.id;
+    el.innerHTML=`<div class="grip">☰ ${i+1}</div><span></span><button aria-label="Lên">▲</button><button aria-label="Xuống">▼</button><button aria-label="Bỏ file">✕</button>`;
+    const t=el.querySelector('span');t.textContent=f.name;const sm=document.createElement('small');sm.textContent=`${f.n} trang · ${mb(f.size)}`;t.append(sm);
+    const [u,d,x]=el.querySelectorAll('button');
+    const go=j=>{if(j<0||j>=parts.length)return;parts.splice(j,0,parts.splice(i,1)[0]);mgDraw()};
+    u.onclick=()=>go(i-1);d.onclick=()=>go(i+1);x.onclick=()=>{parts.splice(i,1);mgDraw()};
+    mgDrag(el.querySelector('.grip'),el);box.append(el);
+  });
+  if(parts.length)$('mginfo').textContent=`${parts.length} file · ${parts.reduce((a,f)=>a+f.n,0)} trang. File trên cùng nằm đầu.`;
+  else $('mginfo').textContent='Chọn được nhiều file một lần, hoặc bấm thêm nhiều lần.';
+}
+function mgDrag(grip,el){
+  grip.onpointerdown=e=>{
+    e.preventDefault();el.classList.add('drag');
+    const mv=ev=>{
+      if(ev.clientY<70)scrollBy(0,-14);else if(ev.clientY>innerHeight-70)scrollBy(0,14);
+      const o=document.elementFromPoint(ev.clientX,ev.clientY)?.closest('.mg');if(!o||o===el)return;
+      const all=[...$('mglist').children];all.indexOf(o)>all.indexOf(el)?o.after(el):o.before(el);
+    };
+    const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);
+      const order=[...$('mglist').children].map(c=>+c.dataset.id);parts.sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id));mgDraw()};
+    addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up);
+  };
+}
+$('mgin').onchange=async e=>{
+  const files=[...e.target.files].sort((a,b)=>a.name.localeCompare(b.name,'vi',{numeric:true}));e.target.value='';if(!files.length)return;
+  const bad=[];
+  try{
+    busy('Đang đọc file…');await pdfLib();
+    for(const f of files){busy('Đang đọc '+f.name);await tick();
+      try{const data=await bytes(f),doc=await PDFLib.PDFDocument.load(data);parts.push({id:++pid,name:f.name,size:f.size,n:doc.getPageCount(),data})}
+      catch(err){bad.push(f.name)}}
+    mgDraw();
+  }catch(err){await say(err.message)}
+  busy();if(bad.length)say('Không đọc được (file hỏng hoặc có mật khẩu): '+bad.join(', '));
+};
+$('mgclear').onclick=async()=>{if(parts.length&&await ask('Xoá danh sách file đang chọn? File gốc trong máy vẫn còn.')){parts=[];mgDraw()}};
+$('mgrun').onclick=async()=>{
+  if(parts.length<2)return say('Cô chọn ít nhất 2 file PDF nhé.');
+  try{
+    await pdfLib();const out=await PDFLib.PDFDocument.create();let n=0;
+    for(const f of parts){busy(`Đang gộp file ${++n}/${parts.length}…`);await tick();
+      const src=await PDFLib.PDFDocument.load(f.data);(await out.copyPages(src,src.getPageIndices())).forEach(p=>out.addPage(p))}
+    busy('Đang tạo file…');await tick();
+    const name=($('mgname').value.trim()||'file-gop').replace(/[\\/:*?"<>|]/g,'-');
+    offer($('mgres'),new Blob([await out.save()],{type:'application/pdf'}),name+'.pdf');
+  }catch(err){say('Chưa gộp được: '+err.message)}
   busy();
 };
 
