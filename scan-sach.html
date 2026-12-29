@@ -43,6 +43,10 @@ input[type=file]{display:none}
 .mg{display:flex;gap:6px;align-items:center;border:1px solid var(--g2);border-radius:10px;padding:6px;margin-top:6px;background:#fff}
 .mg .grip{margin:0;padding:8px 10px}.mg>span{flex:1;min-width:0;overflow-wrap:anywhere;font-size:13px}.mg small{display:block;color:#587063}
 .mg button{padding:6px 9px}.mg.drag{opacity:.55;outline:3px dashed var(--d)}
+.num{width:72px!important;font:inherit;padding:5px;border:1px solid var(--g2);border-radius:8px;text-align:center;color:var(--ink)}
+.adj{margin-top:5px;font-size:11px}.adj label{display:flex;justify-content:space-between;align-items:center;gap:4px;margin-top:3px}
+.adj input{width:48px;font:inherit;font-size:13px;padding:2px;border:1px solid var(--g2);border-radius:6px;text-align:center}
+#grid.list .adj{margin:0}
 .card{scroll-margin:12px}.card.hit{outline:4px solid #e0a100}
 .mark{font-size:12px;font-weight:600;color:#8a5a00;text-align:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #grid.s{grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}
@@ -137,9 +141,9 @@ input[type=file]{display:none}
 </div>
 <div id="pf" style="display:none">
 <div class="row" id="modes"><button data-m="auto">Sách màu (tự động)</button><button data-m="gray">Xám rõ</button><button data-m="bw">Đen trắng</button><button data-m="orig">Ảnh gốc</button><button id="zoom">🔍 Phóng to xem chữ</button></div>
-<label class="f">Độ sáng <span id="bv"></span></label><input type="range" id="bri" min="-60" max="60">
-<label class="f">Độ tương phản <span id="ctv"></span></label><input type="range" id="con" min="-50" max="80">
-<label class="f">Khử chữ mặt sau lộ qua <span id="blv"></span></label><input type="range" id="bleed" min="0" max="100">
+<label class="f">Độ sáng <input type="number" class="num" id="bv" min="-60" max="60"></label><input type="range" id="bri" min="-60" max="60">
+<label class="f">Độ tương phản <input type="number" class="num" id="ctv" min="-50" max="80"></label><input type="range" id="con" min="-50" max="80">
+<label class="f">Khử chữ mặt sau lộ qua <input type="number" class="num" id="blv" min="0" max="100"></label><input type="range" id="bleed" min="0" max="100">
 <div class="row"><button id="rst">Về mặc định (ảnh gốc)</button><button id="all">Áp dụng bộ lọc cho tất cả trang</button></div>
 </div>
 <button class="p" id="next" style="width:100%;margin-top:12px">💾 Lưu và sang trang sau ▶</button>
@@ -299,10 +303,14 @@ function draw(){
   pages.forEach((p,i)=>{
     const el=document.createElement('div');el.className='card'+(p.sel!==false?' sel':'');el.dataset.id=p.id;
     el.innerHTML=`<div class="grip">☰ Trang ${i+1}</div><label class="pick"><input type="checkbox" ${p.sel!==false?'checked':''}> Chọn xuất</label><img src="${p.thumb}" alt="Trang ${i+1}" loading="lazy"><div class="mark"></div><div class="row"><button aria-label="Lùi">◀</button><button>✏️</button><button aria-label="Xoá">🗑 Xoá</button><button aria-label="Tiến">▶</button></div>`;
-    const [l,e,x,r]=el.querySelectorAll('button');el.querySelector('.mark').textContent=p.mark?'🔖 '+p.mark:'';
+    const [l,e,x,r]=el.querySelectorAll('button');
+    const adj=document.createElement('div');adj.className='adj';
+    adj.innerHTML=`<label>☀️ Sáng<input type="number" min="-60" max="60" value="${p.bri}"></label><label>◐ Tương phản<input type="number" min="-50" max="80" value="${p.con}"></label>`;
+    el.append(adj);
+    adj.querySelectorAll('input').forEach((inp,n)=>inp.onchange=async()=>{const k=n?'con':'bri';inp.value=p[k]=clamp(inp,inp.value);await makeThumb(p);el.querySelector('img').src=p.thumb;persist()});el.querySelector('.mark').textContent=p.mark?'🔖 '+p.mark:'';
     l.onclick=()=>move(i,i-1);r.onclick=()=>move(i,i+1);e.onclick=el.querySelector('img').onclick=()=>openEd(p);
     x.onclick=async()=>{if(await ask(`Xoá trang ${i+1}?`)){pages.splice(pages.indexOf(p),1);draw();persist()}};
-    el.querySelector('input').onchange=e=>{p.sel=e.target.checked;el.classList.toggle('sel',p.sel);counter();persist()};
+    el.querySelector('.pick input').onchange=e=>{p.sel=e.target.checked;el.classList.toggle('sel',p.sel);counter();persist()};
     drag(el.querySelector('.grip'),el);$('grid').append(el);
   });
   counter();toc();
@@ -346,7 +354,7 @@ function drag(grip,el){
 $('clear').onclick=async()=>{if(pages.length&&await ask('Xoá toàn bộ các trang?')){pages=[];draw();persist()}};
 
 /* ---------- chỉnh sửa ---------- */
-async function openEd(p){cur=p;draft={...p,pts:p.pts.map(a=>[...a])};$('ed').style.display='block';$('mk').value=p.mark||'';$('stage').classList.remove('zoom');$('edt').textContent=`Trang ${pages.indexOf(p)+1}`;await setTab('c')}
+async function openEd(p){cur=p;draft={...p,pts:p.pts.map(a=>[...a])};$('ed').style.display='block';if(!history.state?.ed)history.pushState({ed:1},'');$('mk').value=p.mark||'';$('stage').classList.remove('zoom');$('edt').textContent=`Trang ${pages.indexOf(p)+1}`;await setTab('c')}
 async function setTab(t){
   tab=t;$('tabc').classList.toggle('on',t==='c');$('tabf').classList.toggle('on',t==='f');$('pc').style.display=t==='c'?'':'none';$('pf').style.display=t==='f'?'':'none';
   base=rotated(await load(draft.blob),draft,1100);
@@ -356,7 +364,7 @@ async function setTab(t){
 function paint(){
   const src=tab==='f'?enhance(base,draft):base,cv=$('cv'),s=$('stage').classList.contains('zoom')?Math.min(1,(innerWidth-44)*2.5/src.width):Math.min(1,(innerWidth-44)/src.width,innerHeight*.55/src.height);
   cv.width=src.width;cv.height=src.height;cv.getContext('2d').drawImage(src,0,0);cv.style.width=src.width*s+'px';cv.style.height=src.height*s+'px';
-  $('tilt').value=draft.tilt;$('tv').textContent=draft.tilt+'°';$('bri').value=draft.bri;$('bv').textContent=draft.bri;$('con').value=draft.con;$('ctv').textContent=draft.con;$('bleed').value=$('blv').textContent=bleedOf(draft);
+  $('tilt').value=draft.tilt;$('tv').textContent=draft.tilt+'°';$('bri').value=draft.bri;$('bv').value=draft.bri;$('con').value=draft.con;$('ctv').value=draft.con;$('bleed').value=$('blv').value=bleedOf(draft);
   document.querySelectorAll('#modes button').forEach(b=>b.classList.toggle('on',b.dataset.m===draft.mode));handles();
 }
 const ratio=land=>{const [a,b]=SIZE[$('size').value];return land?b/a:a/b};
@@ -405,10 +413,20 @@ $('rl').onclick=()=>turn(-90);$('rr').onclick=()=>turn(90);
 $('uni').onchange=$('size').onchange=async()=>{let n=0;for(const p of pages){busy(`Đang cập nhật ${++n}/${pages.length}…`);await tick();await makeThumb(p)}busy();draw()};
 $('full').onclick=()=>{$('lock').checked=false;draft.pts=full();paint()};
 $('tilt').onchange=e=>{draft.tilt=+e.target.value;setTab('c')};
+const clamp=(el,v)=>Math.max(+el.min,Math.min(+el.max,Math.round(+v)||0));
+for(const [id,k] of [['bv','bri'],['ctv','con'],['blv','bleed']])$(id).onchange=e=>{draft[k]=clamp(e.target,e.target.value);paint()};
 let timer;for(const k of ['bri','con','bleed'])$(k).oninput=e=>{draft[k]=+e.target.value;clearTimeout(timer);timer=setTimeout(paint,80)};
 document.querySelectorAll('#modes button').forEach(b=>b.onclick=()=>{draft.mode=b.dataset.m;paint()});
 $('rst').onclick=()=>{Object.assign(draft,{mode:'orig',bri:0,con:0,bleed:0});paint()};
-const close=()=>{$('ed').style.display='none';cur=null};
+const hideEd=()=>{$('ed').style.display='none';cur=null};
+const close=()=>{hideEd();if(history.state?.ed)history.back()};
+if(history.state?.ed)history.replaceState(null,'');
+addEventListener('popstate',()=>{
+  if($('ed').style.display!=='block')return;
+  if($('busy').style.display==='grid')return history.pushState({ed:1},''); /* đang lưu thì chưa đóng */
+  if($('dlg').style.display==='grid'){$('dno').click();return history.pushState({ed:1},'')}
+  hideEd();
+});
 $('cancel').onclick=close;
 $('save').onclick=async()=>{busy('Đang lưu…');await tick();Object.assign(cur,draft);await makeThumb(cur);busy();close();draw();persist()};
 $('all').onclick=async()=>{let n=0;for(const p of pages){busy(`Đang áp dụng ${++n}/${pages.length}…`);await tick();Object.assign(p,{mode:draft.mode,bri:draft.bri,con:draft.con,bleed:bleedOf(draft)});await makeThumb(p)}busy();draw();persist()};
